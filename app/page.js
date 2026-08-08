@@ -1,69 +1,82 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+'use client';
+import { useState, useEffect } from 'react';
+import Header from '../components/Header';
+import TaskStats from '../components/TaskStats';
+import TaskForm from '../components/TaskForm';
+import FilterButtons from '../components/FilterButtons';
+import TaskList from '../components/TaskList';
 
 export default function Home() {
+  const [tasks, setTasks] = useState([
+    {
+      id: 1,
+      title: 'Learn Next.js Components',
+      description: 'Complete the assignment on components and state.',
+      completed: false,
+      priority: 'High',
+    },
+    {
+      id: 2,
+      title: 'Explore Open Source Repositories',
+      description: 'Find 3 repositories related to your domain.',
+      completed: true,
+      priority: 'Medium',
+    },
+  ]);
+  const [filter, setFilter] = useState('All');
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  // Load from LocalStorage
+  useEffect(() => {
+    const saved = localStorage.getItem('tasks');
+    if (saved) {
+      try {
+        setTasks(JSON.parse(saved));
+      } catch (e) {
+        console.error('Error reading localStorage:', e);
+      }
+    }
+    setIsLoaded(true);
+  }, []);
+
+  // Save to LocalStorage
+  useEffect(() => {
+    if (isLoaded) {
+      localStorage.setItem('tasks', JSON.stringify(tasks));
+    }
+  }, [tasks, isLoaded]);
+
+  const handleAddTask = (newTask) => {
+    setTasks((prev) => [newTask, ...prev]);
+  };
+
+  const handleToggleStatus = (id) => {
+    setTasks((prev) =>
+      prev.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t))
+    );
+  };
+
+  const handleDeleteTask = (id) => {
+    setTasks((prev) => prev.filter((t) => t.id !== id));
+  };
+
+  const filteredTasks = tasks.filter((task) => {
+    if (filter === 'Pending') return !task.completed;
+    if (filter === 'Completed') return task.completed;
+    return true;
+  });
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>
-            To get started, edit the{" "}
-            <code className={styles.code}>page.js</code> file.
-          </h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <main className="app-container">
+      <Header />
+      <TaskStats tasks={tasks} />
+      <FilterButtons currentFilter={filter} onFilterChange={setFilter} />
+      <TaskList
+        tasks={filteredTasks}
+        onToggleStatus={handleToggleStatus}
+        onDeleteTask={handleDeleteTask}
+      />
+      <TaskForm onAddTask={handleAddTask} />
+    </main>
   );
 }
